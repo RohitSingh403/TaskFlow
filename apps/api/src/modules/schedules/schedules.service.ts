@@ -18,6 +18,7 @@ import {
   RUN_SCHEDULES_LIMIT,
   DELETE_SCHEDULES_LIMIT,
   SET_SCHEDULE_TIME_ZONE_LIMIT,
+  SET_SCHEDULE_TIMEOUT_LIMIT,
   findUnsafeKey,
   handlerSchemas,
   isHandlerName,
@@ -330,6 +331,36 @@ export async function setScheduleTimeZones(project: ProjectDoc, input: { timeZon
         continue;
       }
       await updateSchedule(project, current, { timeZone: input.timeZone }, auth);
+      scheduleIds.push(current.publicId);
+    } catch (error) {
+      if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
+        skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+  return { updated: scheduleIds.length, skipped, scheduleIds };
+}
+
+export async function setScheduleTimeouts(project: ProjectDoc, input: { timeoutMs: number; limit?: number }, auth: AuthContext) {
+  const limit = Math.min(input.limit ?? 20, SET_SCHEDULE_TIMEOUT_LIMIT);
+  const selected = await Schedule.find({
+    projectId: project._id,
+    deletedAt: null,
+  })
+    .sort({ createdAt: 1 })
+    .limit(limit);
+  const scheduleIds: string[] = [];
+  let skipped = 0;
+  for (const schedule of selected) {
+    try {
+      const current = await getSchedule(project, schedule.publicId);
+      if (current.timeoutMs === input.timeoutMs) {
+        skipped += 1;
+        continue;
+      }
+      await updateSchedule(project, current, { timeoutMs: input.timeoutMs }, auth);
       scheduleIds.push(current.publicId);
     } catch (error) {
       if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
