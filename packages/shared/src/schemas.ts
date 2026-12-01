@@ -247,6 +247,11 @@ export const setScheduleTimeZoneSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });
 
+export const setScheduleTimeoutSchema = z.object({
+  timeoutMs: z.number().int().min(1_000).max(15 * 60 * 1000),
+  limit: z.number().int().min(1).max(50).default(20),
+});
+
 export const scheduleSchema = z.object({
   name: z.string().trim().min(2).max(60),
   description: z.string().trim().max(280).optional(),
