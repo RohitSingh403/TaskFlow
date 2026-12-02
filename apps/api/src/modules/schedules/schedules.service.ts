@@ -22,6 +22,7 @@ import {
   SET_SCHEDULE_ATTEMPTS_LIMIT,
   SET_SCHEDULE_PRIORITY_LIMIT,
   SET_SCHEDULE_BACKOFF_LIMIT,
+  SET_SCHEDULE_BACKOFF_TYPE_LIMIT,
   findUnsafeKey,
   handlerSchemas,
   isHandlerName,
@@ -454,6 +455,36 @@ export async function setScheduleBackoffs(project: ProjectDoc, input: { backoffD
         continue;
       }
       await updateSchedule(project, current, { backoffDelayMs: input.backoffDelayMs }, auth);
+      scheduleIds.push(current.publicId);
+    } catch (error) {
+      if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
+        skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+  return { updated: scheduleIds.length, skipped, scheduleIds };
+}
+
+export async function setScheduleBackoffTypes(project: ProjectDoc, input: { backoffType: "exponential" | "fixed"; limit?: number }, auth: AuthContext) {
+  const limit = Math.min(input.limit ?? 20, SET_SCHEDULE_BACKOFF_TYPE_LIMIT);
+  const selected = await Schedule.find({
+    projectId: project._id,
+    deletedAt: null,
+  })
+    .sort({ createdAt: 1 })
+    .limit(limit);
+  const scheduleIds: string[] = [];
+  let skipped = 0;
+  for (const schedule of selected) {
+    try {
+      const current = await getSchedule(project, schedule.publicId);
+      if (current.backoffType === input.backoffType) {
+        skipped += 1;
+        continue;
+      }
+      await updateSchedule(project, current, { backoffType: input.backoffType }, auth);
       scheduleIds.push(current.publicId);
     } catch (error) {
       if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
