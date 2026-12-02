@@ -236,6 +236,8 @@ export class TaskFlow {
       this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/timezone"), { body: input }),
     setTimeout: async (input: { timeoutMs: number; limit?: number }) =>
       this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/timeout"), { body: input }),
+    setAttempts: async (input: { maxAttempts: number; limit?: number }) =>
+      this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/attempts"), { body: input }),
   };
 
   readonly workflows = {
