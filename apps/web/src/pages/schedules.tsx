@@ -18,6 +18,7 @@ export function SchedulesPage() {
   const [timeZone, setTimeZone] = useState("Asia/Kolkata");
   const [timeoutSeconds, setTimeoutSeconds] = useState("60");
   const [attempts, setAttempts] = useState("5");
+  const [priority, setPriority] = useState("high");
   const schedules = useQuery({
     queryKey: ["schedules", projectId],
     enabled: Boolean(projectId),
@@ -130,6 +131,20 @@ export function SchedulesPage() {
     },
     onError: (reason) => toast("error", reason instanceof ApiError ? reason.message : "Could not set the attempts"),
   });
+  const priorityReady = priority === "high" || priority === "medium" || priority === "low";
+  const setPriorityBatch = useMutation({
+    mutationFn: () => api<{ updated: number; skipped: number; scheduleIds: string[] }>(`/projects/${projectId}/schedules/priority`, {
+      method: "POST",
+      body: JSON.stringify({ priority, limit: 20 }),
+    }),
+    onSuccess: (result) => {
+      const count = result.data.updated;
+      const label = count === 1 ? "Set the priority on 1 schedule" : `Set the priority on ${count} schedules`;
+      toast(count === 0 ? "warning" : "success", label);
+      void client.invalidateQueries({ queryKey: ["schedules", projectId] });
+    },
+    onError: (reason) => toast("error", reason instanceof ApiError ? reason.message : "Could not set the priority"),
+  });
   const remove = useMutation({
     mutationFn: (scheduleId: string) => api(`/projects/${projectId}/schedules/${scheduleId}`, { method: "DELETE" }),
     onSuccess: () => {
@@ -148,7 +163,7 @@ export function SchedulesPage() {
         <div>
           <h1 className="text-[28px] font-semibold tracking-tight">Schedules</h1>
           <p className="max-w-2xl text-[13px] text-muted">
-            One scheduler process turns a cron pattern into a normal job. Edit keeps the same schedule. A new cron or time zone recalculates the next run, and the pause state stays as it is. Set time zone replaces the time zone on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, and pause state. The next run is calculated again. A schedule that already uses that time zone is left alone, and so is a deleted schedule. A second call changes none of those time zones. Set timeout replaces the timeout on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, and pause state. The next run stays where it is. A job that already exists keeps the timeout it was created with. A schedule that already has that timeout is left alone, and so is a deleted schedule. A second call changes none of those timeouts. Set attempts replaces how many times an occurrence may run on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, and pause state. The next run stays where it is. A job that already exists keeps the attempt count it was created with. A schedule that already has that count is left alone, and so is a deleted schedule. A second call changes none of those counts. Run now queues one job and leaves the next cron time where it is. Run schedules does that for the oldest schedules, up to 20, and keeps each schedule id. A paused schedule can still run. A second call queues another job. Pause schedules stops the oldest running schedules, up to 20, and keeps each schedule id. The next run time stays. Resume schedules starts the oldest paused schedules again, up to 20, and keeps each schedule id. A next run that is already past moves forward. A schedule that is already running is left alone. Missed ticks older than a minute are skipped. Delete schedules removes the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id. A schedule that is already deleted is left alone. A second call deletes none of those schedules.
+            One scheduler process turns a cron pattern into a normal job. Edit keeps the same schedule. A new cron or time zone recalculates the next run, and the pause state stays as it is. Set time zone replaces the time zone on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, and pause state. The next run is calculated again. A schedule that already uses that time zone is left alone, and so is a deleted schedule. A second call changes none of those time zones. Set timeout replaces the timeout on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, and pause state. The next run stays where it is. A job that already exists keeps the timeout it was created with. A schedule that already has that timeout is left alone, and so is a deleted schedule. A second call changes none of those timeouts. Set attempts replaces how many times an occurrence may run on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, and pause state. The next run stays where it is. A job that already exists keeps the attempt count it was created with. A schedule that already has that count is left alone, and so is a deleted schedule. A second call changes none of those counts. Set priority replaces the priority on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, attempt count, and pause state. The next run stays where it is. A job that already exists keeps the priority it was created with. A schedule that already has that priority is left alone, and so is a deleted schedule. A second call changes none of those priorities. Run now queues one job and leaves the next cron time where it is. Run schedules does that for the oldest schedules, up to 20, and keeps each schedule id. A paused schedule can still run. A second call queues another job. Pause schedules stops the oldest running schedules, up to 20, and keeps each schedule id. The next run time stays. Resume schedules starts the oldest paused schedules again, up to 20, and keeps each schedule id. A next run that is already past moves forward. A schedule that is already running is left alone. Missed ticks older than a minute are skipped. Delete schedules removes the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id. A schedule that is already deleted is left alone. A second call deletes none of those schedules.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -181,6 +196,12 @@ export function SchedulesPage() {
             />
           </div>
           <Button variant="secondary" loading={setAttemptsBatch.isPending} disabled={!attemptsReady} onClick={() => setAttemptsBatch.mutate()}>Set attempts</Button>
+          <SelectInput className="w-32" value={priority} onChange={(event) => setPriority(event.target.value)} aria-label="Schedule priority">
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </SelectInput>
+          <Button variant="secondary" loading={setPriorityBatch.isPending} disabled={!priorityReady} onClick={() => setPriorityBatch.mutate()}>Set priority</Button>
           <Button variant="danger" loading={deleteSchedules.isPending} onClick={() => deleteSchedules.mutate()}>Delete schedules</Button>
           <Button onClick={() => setOpen(true)}>New schedule</Button>
         </div>
@@ -206,7 +227,7 @@ export function SchedulesPage() {
                   <tr key={schedule.id} className="border-b border-line/70">
                     <td className="px-4 py-3">
                       <div className="font-medium">{schedule.name}</div>
-                      <div className="text-[12px] text-muted">{schedule.handler} · {schedule.queue} · {schedule.timeZone} · {Math.round(schedule.timeoutMs / 1000)}s · {schedule.maxAttempts} attempts</div>
+                      <div className="text-[12px] text-muted">{schedule.handler} · {schedule.queue} · {schedule.timeZone} · {Math.round(schedule.timeoutMs / 1000)}s · {schedule.maxAttempts} attempts · {schedule.priority}</div>
                       {schedule.lastError ? <div className="mt-1 text-[12px] text-danger">{schedule.lastError}</div> : null}
                     </td>
                     <td className="px-4 py-3"><HealthPill value={schedule.paused ? "paused" : "running"} /></td>
