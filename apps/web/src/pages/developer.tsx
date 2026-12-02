@@ -438,6 +438,7 @@ export function DocsPage() {
     ["POST", "/projects/:id/schedules/timeout", "Set the timeout on up to 50 schedules and keep their ids"],
     ["POST", "/projects/:id/schedules/attempts", "Set the attempt count on up to 50 schedules and keep their ids"],
     ["POST", "/projects/:id/schedules/priority", "Set the priority on up to 50 schedules and keep their ids"],
+    ["POST", "/projects/:id/schedules/backoff", "Set the retry wait on up to 50 schedules and keep their ids"],
     ["POST", "/projects/:id/workflows", "Create a workflow of dependent jobs"],
     ["PATCH", "/projects/:id/workflows/:workflowId", "Change a workflow name or its steps and keep its id"],
     ["POST", "/projects/:id/workflows/:workflowId/pause", "Stop new runs and keep the workflow"],
