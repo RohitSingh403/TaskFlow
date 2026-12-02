@@ -1,4 +1,4 @@
-import { deleteSchedulesSchema, pauseSchedulesSchema, resumeSchedulesSchema, runSchedulesSchema, scheduleSchema, setScheduleAttemptsSchema, setScheduleTimeZoneSchema, setScheduleTimeoutSchema, updateScheduleSchema } from "@taskflow/shared";
+import { deleteSchedulesSchema, pauseSchedulesSchema, resumeSchedulesSchema, runSchedulesSchema, scheduleSchema, setScheduleAttemptsSchema, setSchedulePrioritySchema, setScheduleTimeZoneSchema, setScheduleTimeoutSchema, updateScheduleSchema } from "@taskflow/shared";
 import { Router } from "express";
 import { toJob, toSchedule } from "../../dto.js";
 import { sendCreated, sendOk } from "../../http.js";
@@ -6,7 +6,7 @@ import { requireAuth } from "../../middleware/auth.js";
 import { asyncHandler, requireScope, validateBody } from "../../middleware/common.js";
 import { loadProject } from "../../middleware/project.js";
 import { readLimiter, writeLimiter } from "../../rate-limit.js";
-import { createSchedule, deleteSchedule, deleteSchedules, getSchedule, listSchedules, pauseSchedules, resumeSchedules, runSchedules, setScheduleAttempts, setSchedulePaused, setScheduleTimeZones, setScheduleTimeouts, triggerSchedule, updateSchedule } from "./schedules.service.js";
+import { createSchedule, deleteSchedule, deleteSchedules, getSchedule, listSchedules, pauseSchedules, resumeSchedules, runSchedules, setScheduleAttempts, setSchedulePaused, setSchedulePriorities, setScheduleTimeZones, setScheduleTimeouts, triggerSchedule, updateSchedule } from "./schedules.service.js";
 
 export const scheduleRouter = Router({ mergeParams: true });
 
@@ -98,6 +98,16 @@ scheduleRouter.post(
   validateBody(setScheduleAttemptsSchema),
   asyncHandler(async (req, res) => {
     sendOk(res, await setScheduleAttempts(req.project!, req.body, req.auth!));
+  }),
+);
+
+scheduleRouter.post(
+  "/priority",
+  writeLimiter,
+  requireScope("jobs:write"),
+  validateBody(setSchedulePrioritySchema),
+  asyncHandler(async (req, res) => {
+    sendOk(res, await setSchedulePriorities(req.project!, req.body, req.auth!));
   }),
 );
 

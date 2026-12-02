@@ -20,6 +20,7 @@ import {
   SET_SCHEDULE_TIME_ZONE_LIMIT,
   SET_SCHEDULE_TIMEOUT_LIMIT,
   SET_SCHEDULE_ATTEMPTS_LIMIT,
+  SET_SCHEDULE_PRIORITY_LIMIT,
   findUnsafeKey,
   handlerSchemas,
   isHandlerName,
@@ -392,6 +393,36 @@ export async function setScheduleAttempts(project: ProjectDoc, input: { maxAttem
         continue;
       }
       await updateSchedule(project, current, { maxAttempts: input.maxAttempts }, auth);
+      scheduleIds.push(current.publicId);
+    } catch (error) {
+      if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
+        skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+  return { updated: scheduleIds.length, skipped, scheduleIds };
+}
+
+export async function setSchedulePriorities(project: ProjectDoc, input: { priority: "high" | "medium" | "low"; limit?: number }, auth: AuthContext) {
+  const limit = Math.min(input.limit ?? 20, SET_SCHEDULE_PRIORITY_LIMIT);
+  const selected = await Schedule.find({
+    projectId: project._id,
+    deletedAt: null,
+  })
+    .sort({ createdAt: 1 })
+    .limit(limit);
+  const scheduleIds: string[] = [];
+  let skipped = 0;
+  for (const schedule of selected) {
+    try {
+      const current = await getSchedule(project, schedule.publicId);
+      if (current.priority === input.priority) {
+        skipped += 1;
+        continue;
+      }
+      await updateSchedule(project, current, { priority: input.priority }, auth);
       scheduleIds.push(current.publicId);
     } catch (error) {
       if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
