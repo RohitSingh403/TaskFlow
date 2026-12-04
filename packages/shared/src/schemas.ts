@@ -354,6 +354,12 @@ export const setQueueMaxWaitingSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });
 
+export const setQueueRateLimitSchema = z.object({
+  max: z.number().int().min(1).max(10_000),
+  duration: z.number().int().min(100).max(3_600_000),
+  limit: z.number().int().min(1).max(50).default(20),
+});
+
 export const removeMembersSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });
