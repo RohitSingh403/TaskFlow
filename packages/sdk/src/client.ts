@@ -305,6 +305,8 @@ export class TaskFlow {
         this.request<{ deleted: number; skipped: number; ruleIds: string[] }>("POST", await this.projectPath("/alerts/rules/delete"), { body: input }),
       setCooldown: async (input: { cooldownMs: number; limit?: number }) =>
         this.request<{ updated: number; skipped: number; ruleIds: string[] }>("POST", await this.projectPath("/alerts/rules/cooldown"), { body: input }),
+      setThreshold: async (input: { threshold: number; limit?: number }) =>
+        this.request<{ updated: number; skipped: number; ruleIds: string[] }>("POST", await this.projectPath("/alerts/rules/threshold"), { body: input }),
     },
   };
 
