@@ -153,7 +153,7 @@ export async function deleteQueues(project: ProjectDoc, input: { limit?: number 
     projectId: project._id,
     deletedAt: null,
   })
-    .sort({ createdAt: 1 })
+    .sort({ createdAt: 1, _id: 1 })
     .limit(limit);
   const queueIds: string[] = [];
   let skipped = 0;

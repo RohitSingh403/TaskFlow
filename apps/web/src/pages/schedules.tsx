@@ -21,6 +21,7 @@ export function SchedulesPage() {
   const [priority, setPriority] = useState("high");
   const [backoffSeconds, setBackoffSeconds] = useState("10");
   const [backoffType, setBackoffType] = useState("fixed");
+  const [targetQueue, setTargetQueue] = useState("emails");
   const schedules = useQuery({
     queryKey: ["schedules", projectId],
     enabled: Boolean(projectId),
@@ -176,6 +177,25 @@ export function SchedulesPage() {
     },
     onError: (reason) => toast("error", reason instanceof ApiError ? reason.message : "Could not set the backoff type"),
   });
+  const projectQueues = useQuery({
+    queryKey: ["queues", projectId],
+    enabled: Boolean(projectId),
+    queryFn: () => api<Queue[]>(`/projects/${projectId}/queues`),
+  });
+  const queueReady = /^[a-z][a-z0-9-]{1,40}$/.test(targetQueue);
+  const setQueueBatch = useMutation({
+    mutationFn: () => api<{ updated: number; skipped: number; scheduleIds: string[] }>(`/projects/${projectId}/schedules/queue`, {
+      method: "POST",
+      body: JSON.stringify({ queue: targetQueue, limit: 20 }),
+    }),
+    onSuccess: (result) => {
+      const count = result.data.updated;
+      const label = count === 1 ? "Set the queue on 1 schedule" : `Set the queue on ${count} schedules`;
+      toast(count === 0 ? "warning" : "success", label);
+      void client.invalidateQueries({ queryKey: ["schedules", projectId] });
+    },
+    onError: (reason) => toast("error", reason instanceof ApiError ? reason.message : "Could not set the queue"),
+  });
   const remove = useMutation({
     mutationFn: (scheduleId: string) => api(`/projects/${projectId}/schedules/${scheduleId}`, { method: "DELETE" }),
     onSuccess: () => {
@@ -194,7 +214,7 @@ export function SchedulesPage() {
         <div>
           <h1 className="text-[28px] font-semibold tracking-tight">Schedules</h1>
           <p className="max-w-2xl text-[13px] text-muted">
-            One scheduler process turns a cron pattern into a normal job. Edit keeps the same schedule. A new cron or time zone recalculates the next run, and the pause state stays as it is. Set time zone replaces the time zone on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, and pause state. The next run is calculated again. A schedule that already uses that time zone is left alone, and so is a deleted schedule. A second call changes none of those time zones. Set timeout replaces the timeout on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, and pause state. The next run stays where it is. A job that already exists keeps the timeout it was created with. A schedule that already has that timeout is left alone, and so is a deleted schedule. A second call changes none of those timeouts. Set attempts replaces how many times an occurrence may run on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, and pause state. The next run stays where it is. A job that already exists keeps the attempt count it was created with. A schedule that already has that count is left alone, and so is a deleted schedule. A second call changes none of those counts. Set priority replaces the priority on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, attempt count, and pause state. The next run stays where it is. A job that already exists keeps the priority it was created with. A schedule that already has that priority is left alone, and so is a deleted schedule. A second call changes none of those priorities. Set backoff replaces the retry wait on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, attempt count, priority, and pause state. The next run stays where it is. A job that already exists keeps the wait it was created with. A schedule that already has that wait is left alone, and so is a deleted schedule. A second call changes none of those waits. Set backoff type replaces whether retries grow or stay fixed on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, attempt count, priority, retry wait, and pause state. The next run stays where it is. A job that already exists keeps the backoff type it was created with. A schedule that already has that type is left alone, and so is a deleted schedule. A second call changes none of those types. Run now queues one job and leaves the next cron time where it is. Run schedules does that for the oldest schedules, up to 20, and keeps each schedule id. A paused schedule can still run. A second call queues another job. Pause schedules stops the oldest running schedules, up to 20, and keeps each schedule id. The next run time stays. Resume schedules starts the oldest paused schedules again, up to 20, and keeps each schedule id. A next run that is already past moves forward. A schedule that is already running is left alone. Missed ticks older than a minute are skipped. Delete schedules removes the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id. A schedule that is already deleted is left alone. A second call deletes none of those schedules.
+            One scheduler process turns a cron pattern into a normal job. Edit keeps the same schedule. A new cron or time zone recalculates the next run, and the pause state stays as it is. Set time zone replaces the time zone on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, and pause state. The next run is calculated again. A schedule that already uses that time zone is left alone, and so is a deleted schedule. A second call changes none of those time zones. Set timeout replaces the timeout on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, and pause state. The next run stays where it is. A job that already exists keeps the timeout it was created with. A schedule that already has that timeout is left alone, and so is a deleted schedule. A second call changes none of those timeouts. Set attempts replaces how many times an occurrence may run on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, and pause state. The next run stays where it is. A job that already exists keeps the attempt count it was created with. A schedule that already has that count is left alone, and so is a deleted schedule. A second call changes none of those counts. Set priority replaces the priority on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, attempt count, and pause state. The next run stays where it is. A job that already exists keeps the priority it was created with. A schedule that already has that priority is left alone, and so is a deleted schedule. A second call changes none of those priorities. Set backoff replaces the retry wait on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, attempt count, priority, and pause state. The next run stays where it is. A job that already exists keeps the wait it was created with. A schedule that already has that wait is left alone, and so is a deleted schedule. A second call changes none of those waits. Set backoff type replaces whether retries grow or stay fixed on the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id, name, cron, time zone, timeout, attempt count, priority, retry wait, and pause state. The next run stays where it is. A job that already exists keeps the backoff type it was created with. A schedule that already has that type is left alone, and so is a deleted schedule. A second call changes none of those types. Set queue moves the oldest schedules onto one queue, up to 20, including a paused schedule, and keeps each schedule id, name, cron, handler, payload, time zone, timeout, attempt count, priority, retry wait, backoff type, and pause state. The next run stays where it is. A job that already exists stays on the queue it was created with. The next occurrence uses the new queue. A schedule that already uses that queue is left alone, and so is a deleted schedule. An unknown queue is refused. A second call changes none of those queues. Run now queues one job and leaves the next cron time where it is. Run schedules does that for the oldest schedules, up to 20, and keeps each schedule id. A paused schedule can still run. A second call queues another job. Pause schedules stops the oldest running schedules, up to 20, and keeps each schedule id. The next run time stays. Resume schedules starts the oldest paused schedules again, up to 20, and keeps each schedule id. A next run that is already past moves forward. A schedule that is already running is left alone. Missed ticks older than a minute are skipped. Delete schedules removes the oldest schedules, up to 20, including a paused schedule, and keeps each schedule id. A schedule that is already deleted is left alone. A second call deletes none of those schedules.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -247,6 +267,10 @@ export function SchedulesPage() {
             <option value="exponential">Exponential</option>
           </SelectInput>
           <Button variant="secondary" loading={setBackoffTypeBatch.isPending} disabled={!backoffTypeReady} onClick={() => setBackoffTypeBatch.mutate()}>Set backoff type</Button>
+          <SelectInput className="w-36" value={targetQueue} onChange={(event) => setTargetQueue(event.target.value)} aria-label="Schedule queue">
+            {(projectQueues.data?.data ?? [{ id: "emails", name: "emails" }]).map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}
+          </SelectInput>
+          <Button variant="secondary" loading={setQueueBatch.isPending} disabled={!queueReady} onClick={() => setQueueBatch.mutate()}>Set queue</Button>
           <Button variant="danger" loading={deleteSchedules.isPending} onClick={() => deleteSchedules.mutate()}>Delete schedules</Button>
           <Button onClick={() => setOpen(true)}>New schedule</Button>
         </div>
