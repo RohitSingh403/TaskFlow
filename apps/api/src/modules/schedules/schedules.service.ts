@@ -23,6 +23,7 @@ import {
   SET_SCHEDULE_PRIORITY_LIMIT,
   SET_SCHEDULE_BACKOFF_LIMIT,
   SET_SCHEDULE_BACKOFF_TYPE_LIMIT,
+  SET_SCHEDULE_QUEUE_LIMIT,
   findUnsafeKey,
   handlerSchemas,
   isHandlerName,
@@ -487,6 +488,38 @@ export async function setScheduleBackoffTypes(project: ProjectDoc, input: { back
       await updateSchedule(project, current, { backoffType: input.backoffType }, auth);
       scheduleIds.push(current.publicId);
     } catch (error) {
+      if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
+        skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+  return { updated: scheduleIds.length, skipped, scheduleIds };
+}
+
+export async function setScheduleQueues(project: ProjectDoc, input: { queue: string; limit?: number }, auth: AuthContext) {
+  await queueFor(project, input.queue);
+  const limit = Math.min(input.limit ?? 20, SET_SCHEDULE_QUEUE_LIMIT);
+  const selected = await Schedule.find({
+    projectId: project._id,
+    deletedAt: null,
+  })
+    .sort({ createdAt: 1 })
+    .limit(limit);
+  const scheduleIds: string[] = [];
+  let skipped = 0;
+  for (const schedule of selected) {
+    try {
+      const current = await getSchedule(project, schedule.publicId);
+      if (current.queueName === input.queue) {
+        skipped += 1;
+        continue;
+      }
+      await updateSchedule(project, current, { queue: input.queue }, auth);
+      scheduleIds.push(current.publicId);
+    } catch (error) {
+      if (error instanceof AppError && error.code === "QUEUE_NOT_FOUND") throw error;
       if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
         skipped += 1;
         continue;

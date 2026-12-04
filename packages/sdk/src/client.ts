@@ -246,6 +246,8 @@ export class TaskFlow {
       this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/backoff"), { body: input }),
     setBackoffType: async (input: { backoffType: "exponential" | "fixed"; limit?: number }) =>
       this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/backoff-type"), { body: input }),
+    setQueue: async (input: { queue: string; limit?: number }) =>
+      this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/queue"), { body: input }),
   };
 
   readonly workflows = {
