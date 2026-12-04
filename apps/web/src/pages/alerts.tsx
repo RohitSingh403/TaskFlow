@@ -28,6 +28,7 @@ export function AlertsPage() {
   const [editing, setEditing] = useState<AlertRule | null>(null);
   const [durationMs, setDurationMs] = useState(silenceChoices[0]?.durationMs ?? 60 * 60 * 1000);
   const [cooldownMinutes, setCooldownMinutes] = useState("30");
+  const [windowMinutes, setWindowMinutes] = useState("30");
   const rules = useQuery({
     queryKey: ["alert-rules", projectId],
     enabled: Boolean(projectId),
@@ -136,6 +137,21 @@ export function AlertsPage() {
     },
     onError: (reason) => toast("error", reason instanceof ApiError ? reason.message : "Could not set the cooldown"),
   });
+  const windowValue = Number(windowMinutes);
+  const windowReady = Number.isInteger(windowValue) && windowValue >= 1 && windowValue <= 24 * 60;
+  const setWindowBatch = useMutation({
+    mutationFn: () => api<{ updated: number; skipped: number; ruleIds: string[] }>(`/projects/${projectId}/alerts/rules/window`, {
+      method: "POST",
+      body: JSON.stringify({ windowMs: windowValue * 60_000, limit: 20 }),
+    }),
+    onSuccess: (result) => {
+      const count = result.data.updated;
+      const label = count === 1 ? "Set the window on 1 rule" : `Set the window on ${count} rules`;
+      toast(count === 0 ? "warning" : "success", label);
+      void client.invalidateQueries({ queryKey: ["alert-rules", projectId] });
+    },
+    onError: (reason) => toast("error", reason instanceof ApiError ? reason.message : "Could not set the window"),
+  });
   const deleteRules = useMutation({
     mutationFn: () => api<{ deleted: number; skipped: number; ruleIds: string[] }>(`/projects/${projectId}/alerts/rules/delete`, {
       method: "POST",
@@ -158,7 +174,7 @@ export function AlertsPage() {
         <div>
           <h1 className="text-[28px] font-semibold tracking-tight">Alerts</h1>
           <p className="max-w-2xl text-[13px] text-muted">
-            The scheduler checks these rules. A rule that is still true waits out its cooldown before it opens another alert. Edit changes the name, threshold, or cooldown and keeps the rule id and its silence. Set cooldown replaces the cooldown on the oldest rules, up to 20, including a paused rule and a silenced rule, and keeps each rule id, name, threshold, and silence. A rule that already has that cooldown is left alone, and so is a deleted rule. A second call updates none of those rules. Silence skips a rule until the time you choose. Silence rules does that for the oldest rules that are still checking, up to 20, and keeps each rule id. Clear silences starts the oldest silenced rules checking again, up to 20, and keeps each rule id. A rule that is already checking is left alone. The rule stays enabled. Pause rules stops the oldest enabled rules, up to 20, and keeps each rule id and its silence. A rule that is already paused is left alone. A paused rule is not checked. Resume rules starts the oldest paused rules checking again, up to 20, and keeps each rule id and its silence. A rule that is already enabled is left alone. A silence that is still in the future keeps that rule from opening an alert. Resolve open marks the oldest open alerts resolved, up to 20. Each alert keeps its id. Delete rules removes the oldest rules, up to 20, including a paused rule and a silenced rule, and keeps each rule id. A rule that is already deleted is left alone. A second call deletes none of those rules.
+            The scheduler checks these rules. A rule that is still true waits out its cooldown before it opens another alert. Edit changes the name, threshold, or cooldown and keeps the rule id and its silence. Set cooldown replaces the cooldown on the oldest rules, up to 20, including a paused rule and a silenced rule, and keeps each rule id, name, threshold, and silence. A rule that already has that cooldown is left alone, and so is a deleted rule. A second call updates none of those rules. Set window replaces the lookback on the oldest failure-rate rules, up to 20, including a paused rule and a silenced rule, and keeps each rule id, name, threshold, sample minimum, cooldown, and silence. A rule that already has that window is left alone. A rule that is not a failure-rate rule is left alone, and so is a deleted rule. A second call changes none of those windows. Silence skips a rule until the time you choose. Silence rules does that for the oldest rules that are still checking, up to 20, and keeps each rule id. Clear silences starts the oldest silenced rules checking again, up to 20, and keeps each rule id. A rule that is already checking is left alone. The rule stays enabled. Pause rules stops the oldest enabled rules, up to 20, and keeps each rule id and its silence. A rule that is already paused is left alone. A paused rule is not checked. Resume rules starts the oldest paused rules checking again, up to 20, and keeps each rule id and its silence. A rule that is already enabled is left alone. A silence that is still in the future keeps that rule from opening an alert. Resolve open marks the oldest open alerts resolved, up to 20. Each alert keeps its id. Delete rules removes the oldest rules, up to 20, including a paused rule and a silenced rule, and keeps each rule id. A rule that is already deleted is left alone. A second call deletes none of those rules.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -178,6 +194,15 @@ export function AlertsPage() {
             />
           </div>
           <Button variant="secondary" loading={setCooldown.isPending} disabled={!cooldownReady} onClick={() => setCooldown.mutate()}>Set cooldown</Button>
+          <div className="w-24">
+            <TextInput
+              aria-label="Failure window"
+              inputMode="numeric"
+              value={windowMinutes}
+              onChange={(event) => setWindowMinutes(event.target.value)}
+            />
+          </div>
+          <Button variant="secondary" loading={setWindowBatch.isPending} disabled={!windowReady} onClick={() => setWindowBatch.mutate()}>Set window</Button>
           <Button variant="danger" loading={deleteRules.isPending} onClick={() => deleteRules.mutate()}>Delete rules</Button>
           <Button onClick={() => setOpen(true)}>New rule</Button>
         </div>
@@ -364,7 +389,7 @@ function EditRule({ rule, onClose }: { rule: AlertRule | null; onClose: () => vo
 function describe(rule: AlertRule) {
   const wait = `${Math.round(rule.cooldownMs / 60_000)}m cooldown`;
   if (rule.type === "queue.backlog") return `${rule.queue} waiting ≥ ${rule.threshold} · ${wait}`;
-  if (rule.type === "failure.rate") return `${rule.threshold}% failed${rule.queue ? ` on ${rule.queue}` : ""} · ${wait}`;
+  if (rule.type === "failure.rate") return `${rule.threshold}% failed${rule.queue ? ` on ${rule.queue}` : ""} over ${Math.round((rule.windowMs ?? 0) / 60_000)}m · ${wait}`;
   if (rule.type === "worker.offline") return `Assigned worker stops or goes stale · ${wait}`;
   return `Active longer than ${Math.round(rule.threshold / 1000)}s · ${wait}`;
 }
