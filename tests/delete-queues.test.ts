@@ -131,7 +131,7 @@ it("deletes the oldest empty queues, including a paused one, and leaves a busy o
   const reading = new TaskFlow({ apiKey: reader.body.data.secret, baseUrl, projectId });
   await expect(reading.queues.deleteQueues({ limit: 1 })).rejects.toMatchObject({ status: 403 });
 
-  const present = await QueueConfig.find({ projectPublicId: projectId, deletedAt: null }).sort({ createdAt: 1 });
+  const present = await QueueConfig.find({ projectPublicId: projectId, deletedAt: null }).sort({ createdAt: 1, _id: 1 });
   const blocked = new Set([emails, reports, holding.body.data.id as string]);
   const oldest = present[0];
   if (!oldest) throw new Error("No queues were present");
