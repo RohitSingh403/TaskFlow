@@ -1,0 +1,5 @@
+# The oldest failure-rate rules can share one sample minimum
+
+A failure-rate rule waits until it has seen enough finished jobs before the failure percent counts. Changing that minimum keeps the rule id, the name, the threshold, the window, the cooldown, and whether the rule is silenced. A backlog rule, a long-running rule, and an offline-worker rule have no sample minimum. When several failure-rate rules should wait for the same number of jobs, editing each row is the wrong tool. `POST /alerts/rules/samples` takes that number and a limit from 1 to 50, reads the oldest rules, and uses the same sample change as a single rule. Each rule id stays.
+
+A rule that already has that minimum is left alone. A rule that is not a failure-rate rule is left alone. A paused rule is included, and it stays paused. A silenced rule keeps its silence. A deleted rule is left alone. A second call returns `updated: 0` once every failure-rate rule in the selection already matches. The caller repeats the request when more than 50 rules remain.

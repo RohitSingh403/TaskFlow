@@ -485,6 +485,11 @@ export const setAlertWindowSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });
 
+export const setAlertSamplesSchema = z.object({
+  minSamples: z.number().int().min(1).max(1_000),
+  limit: z.number().int().min(1).max(50).default(20),
+});
+
 export const resolveOpenAlertsSchema = z.object({
   ruleId: z.string().trim().min(4).max(40).optional(),
   limit: z.number().int().min(1).max(50).default(20),

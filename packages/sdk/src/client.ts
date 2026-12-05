@@ -309,6 +309,8 @@ export class TaskFlow {
         this.request<{ updated: number; skipped: number; ruleIds: string[] }>("POST", await this.projectPath("/alerts/rules/threshold"), { body: input }),
       setWindow: async (input: { windowMs: number; limit?: number }) =>
         this.request<{ updated: number; skipped: number; ruleIds: string[] }>("POST", await this.projectPath("/alerts/rules/window"), { body: input }),
+      setSamples: async (input: { minSamples: number; limit?: number }) =>
+        this.request<{ updated: number; skipped: number; ruleIds: string[] }>("POST", await this.projectPath("/alerts/rules/samples"), { body: input }),
     },
   };
 

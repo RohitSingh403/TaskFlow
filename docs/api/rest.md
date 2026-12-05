@@ -208,6 +208,8 @@ The scheduler leader evaluates enabled rules. A true rule opens one alert, then 
 
 `POST /projects/:projectId/alerts/rules/window` with `{ "windowMs": 1800000, "limit": 20 }` replaces the lookback on the oldest failure-rate rules, up to 50. Each rule keeps its id, name, queue, threshold, sample minimum, cooldown, enabled flag, and silence. A paused rule is included, and so is a silenced rule. A backlog rule, a long-running rule, and an offline-worker rule have no window and are left alone. A failure-rate rule that already has that window is left alone. A deleted rule is left alone. A second call returns `updated: 0`. `windowMs` outside 1 minute to 24 hours, or a limit outside 1 to 50, returns `400` `VALIDATION_ERROR`. A reader key returns `403`. The caller needs `jobs:write`.
 
+`POST /projects/:projectId/alerts/rules/samples` with `{ "minSamples": 10, "limit": 20 }` replaces the sample minimum on the oldest failure-rate rules, up to 50. Each rule keeps its id, name, queue, threshold, window, cooldown, enabled flag, and silence. A paused rule is included, and so is a silenced rule. A backlog rule, a long-running rule, and an offline-worker rule have no sample minimum and are left alone. A failure-rate rule that already has that minimum is left alone. A deleted rule is left alone. A second call returns `updated: 0`. `minSamples` outside 1 to 1,000, or a limit outside 1 to 50, returns `400` `VALIDATION_ERROR`. A reader key returns `403`. The caller needs `jobs:write`.
+
 ## Webhooks
 
 `POST /projects/:projectId/webhooks`
