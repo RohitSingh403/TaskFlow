@@ -1,0 +1,5 @@
+# The oldest alert rules can share one threshold
+
+A threshold is the number a rule compares with the queue, the failure rate, or how long a job has been active. Changing it keeps the rule id, the name, the cooldown, and whether the rule is silenced. An offline-worker rule has no threshold. A failure-rate rule only accepts 1 to 100. A long-running rule needs at least 10 seconds. When several rules should use the same number, editing each row is the wrong tool. `POST /alerts/rules/threshold` takes that number and a limit from 1 to 50, reads the oldest rules, and uses the same threshold change as a single rule. Each rule id stays.
+
+A rule that already has that threshold is left alone. A rule that cannot use the number is left alone. A paused rule is included, and it stays paused. A silenced rule keeps its silence. A deleted rule is left alone. A second call returns `updated: 0` once the rules that can use the number already match. The caller repeats the request when more than 50 rules remain.

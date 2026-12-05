@@ -9,7 +9,7 @@ import {
   type AlertRuleDoc,
   type ProjectDoc,
 } from "@taskflow/server";
-import { DELETE_ALERT_RULES_LIMIT, MAX_ALERT_RULES_PER_PROJECT, PAUSE_ALERT_RULES_LIMIT, RESUME_ALERT_RULES_LIMIT, SET_ALERT_COOLDOWN_LIMIT, SET_ALERT_WINDOW_LIMIT, SILENCE_ALERT_RULES_LIMIT, UNSILENCE_ALERT_RULES_LIMIT, type AlertType } from "@taskflow/shared";
+import { DELETE_ALERT_RULES_LIMIT, MAX_ALERT_RULES_PER_PROJECT, PAUSE_ALERT_RULES_LIMIT, RESUME_ALERT_RULES_LIMIT, SET_ALERT_COOLDOWN_LIMIT, SET_ALERT_THRESHOLD_LIMIT, SET_ALERT_WINDOW_LIMIT, SILENCE_ALERT_RULES_LIMIT, UNSILENCE_ALERT_RULES_LIMIT, type AlertType } from "@taskflow/shared";
 import { AppError } from "../../errors.js";
 import type { AuthContext } from "../../types.js";
 
@@ -206,6 +206,48 @@ export async function setAlertCooldowns(project: ProjectDoc, input: { cooldownMs
       ruleIds.push(current.publicId);
     } catch (error) {
       if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
+        skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+  return { updated: ruleIds.length, skipped, ruleIds };
+}
+
+export async function setAlertThresholds(project: ProjectDoc, input: { threshold: number; limit?: number }, auth: AuthContext) {
+  const limit = Math.min(input.limit ?? 20, SET_ALERT_THRESHOLD_LIMIT);
+  const selected = await AlertRule.find({
+    projectId: project._id,
+    deletedAt: null,
+  })
+    .sort({ createdAt: 1, _id: 1 })
+    .limit(limit);
+  const ruleIds: string[] = [];
+  let skipped = 0;
+  for (const rule of selected) {
+    try {
+      const current = await AlertRule.findOne({
+        projectId: project._id,
+        publicId: rule.publicId,
+        deletedAt: null,
+      }) as AlertRuleDoc | null;
+      if (!current || current.type === "worker.offline" || current.threshold === input.threshold) {
+        skipped += 1;
+        continue;
+      }
+      if (current.type === "failure.rate" && input.threshold > 100) {
+        skipped += 1;
+        continue;
+      }
+      if (current.type === "job.long_running" && input.threshold < 10_000) {
+        skipped += 1;
+        continue;
+      }
+      await updateAlertRule(project, current.publicId, { threshold: input.threshold }, auth);
+      ruleIds.push(current.publicId);
+    } catch (error) {
+      if (error instanceof AppError && (error.status === 400 || error.status === 404 || error.status === 409)) {
         skipped += 1;
         continue;
       }
