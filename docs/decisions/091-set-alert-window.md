@@ -1,0 +1,5 @@
+# The oldest failure-rate rules can share one window
+
+A failure-rate rule looks back across a window before it decides the failure percent. Changing that window keeps the rule id, the name, the threshold, the sample minimum, the cooldown, and whether the rule is silenced. A backlog rule, a long-running rule, and an offline-worker rule have no window. When several failure-rate rules should look back across the same span, editing each row is the wrong tool. `POST /alerts/rules/window` takes that span and a limit from 1 to 50, reads the oldest rules, and uses the same window change as a single rule. Each rule id stays.
+
+A rule that already has that window is left alone. A rule that is not a failure-rate rule is left alone. A paused rule is included, and it stays paused. A silenced rule keeps its silence. A deleted rule is left alone. A second call returns `updated: 0` once every failure-rate rule in the selection already matches. The caller repeats the request when more than 50 rules remain.
