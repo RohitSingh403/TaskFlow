@@ -61,6 +61,7 @@ export const DELETE_ALERT_RULES_LIMIT = 50;
 export const SET_ALERT_COOLDOWN_LIMIT = 50;
 export const SET_ALERT_THRESHOLD_LIMIT = 50;
 export const SET_ALERT_WINDOW_LIMIT = 50;
+export const SET_ALERT_SAMPLES_LIMIT = 50;
 export const PAUSE_WEBHOOKS_LIMIT = 50;
 export const RESUME_WEBHOOKS_LIMIT = 50;
 export const TEST_WEBHOOKS_LIMIT = 50;

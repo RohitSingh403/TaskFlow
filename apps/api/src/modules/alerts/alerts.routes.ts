@@ -1,4 +1,4 @@
-import { alertRuleSchema, deleteAlertRulesSchema, listAlertsQuerySchema, pauseAlertRulesSchema, resolveOpenAlertsSchema, resumeAlertRulesSchema, setAlertCooldownSchema, setAlertThresholdSchema, setAlertWindowSchema, silenceAlertRulesSchema, silenceAlertSchema, unsilenceAlertRulesSchema, updateAlertRuleSchema } from "@taskflow/shared";
+import { alertRuleSchema, deleteAlertRulesSchema, listAlertsQuerySchema, pauseAlertRulesSchema, resolveOpenAlertsSchema, resumeAlertRulesSchema, setAlertCooldownSchema, setAlertSamplesSchema, setAlertThresholdSchema, setAlertWindowSchema, silenceAlertRulesSchema, silenceAlertSchema, unsilenceAlertRulesSchema, updateAlertRuleSchema } from "@taskflow/shared";
 import { Router } from "express";
 import { toAlert, toAlertRule } from "../../dto.js";
 import { sendCreated, sendOk } from "../../http.js";
@@ -6,7 +6,7 @@ import { requireAuth } from "../../middleware/auth.js";
 import { asyncHandler, readQuery, requireScope, validateBody, validateQuery } from "../../middleware/common.js";
 import { loadProject } from "../../middleware/project.js";
 import { readLimiter, writeLimiter } from "../../rate-limit.js";
-import { createAlertRule, deleteAlertRule, deleteAlertRules, listAlertRules, listAlerts, pauseAlertRules, resolveAlert, resolveOpenAlerts, resumeAlertRules, setAlertCooldowns, setAlertThresholds, setAlertWindows, silenceAlertRule, silenceAlertRules, unsilenceAlertRule, unsilenceAlertRules, updateAlertRule } from "./alerts.service.js";
+import { createAlertRule, deleteAlertRule, deleteAlertRules, listAlertRules, listAlerts, pauseAlertRules, resolveAlert, resolveOpenAlerts, resumeAlertRules, setAlertCooldowns, setAlertSamples, setAlertThresholds, setAlertWindows, silenceAlertRule, silenceAlertRules, unsilenceAlertRule, unsilenceAlertRules, updateAlertRule } from "./alerts.service.js";
 
 export const alertRouter = Router({ mergeParams: true });
 
@@ -107,6 +107,16 @@ alertRouter.post(
   validateBody(setAlertWindowSchema),
   asyncHandler(async (req, res) => {
     sendOk(res, await setAlertWindows(req.project!, req.body, req.auth!));
+  }),
+);
+
+alertRouter.post(
+  "/rules/samples",
+  writeLimiter,
+  requireScope("jobs:write"),
+  validateBody(setAlertSamplesSchema),
+  asyncHandler(async (req, res) => {
+    sendOk(res, await setAlertSamples(req.project!, req.body, req.auth!));
   }),
 );
 
