@@ -248,6 +248,8 @@ export class TaskFlow {
       this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/backoff-type"), { body: input }),
     setQueue: async (input: { queue: string; limit?: number }) =>
       this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/queue"), { body: input }),
+    setCron: async (input: { cron: string; limit?: number }) =>
+      this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/cron"), { body: input }),
   };
 
   readonly workflows = {
