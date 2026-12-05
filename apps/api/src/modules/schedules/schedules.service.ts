@@ -24,6 +24,7 @@ import {
   SET_SCHEDULE_BACKOFF_LIMIT,
   SET_SCHEDULE_BACKOFF_TYPE_LIMIT,
   SET_SCHEDULE_QUEUE_LIMIT,
+  SET_SCHEDULE_CRON_LIMIT,
   findUnsafeKey,
   handlerSchemas,
   isHandlerName,
@@ -520,6 +521,37 @@ export async function setScheduleQueues(project: ProjectDoc, input: { queue: str
       scheduleIds.push(current.publicId);
     } catch (error) {
       if (error instanceof AppError && error.code === "QUEUE_NOT_FOUND") throw error;
+      if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
+        skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+  return { updated: scheduleIds.length, skipped, scheduleIds };
+}
+
+export async function setScheduleCrons(project: ProjectDoc, input: { cron: string; limit?: number }, auth: AuthContext) {
+  parseTiming(input.cron, "UTC");
+  const limit = Math.min(input.limit ?? 20, SET_SCHEDULE_CRON_LIMIT);
+  const selected = await Schedule.find({
+    projectId: project._id,
+    deletedAt: null,
+  })
+    .sort({ createdAt: 1, _id: 1 })
+    .limit(limit);
+  const scheduleIds: string[] = [];
+  let skipped = 0;
+  for (const schedule of selected) {
+    try {
+      const current = await getSchedule(project, schedule.publicId);
+      if (current.cron === input.cron) {
+        skipped += 1;
+        continue;
+      }
+      await updateSchedule(project, current, { cron: input.cron }, auth);
+      scheduleIds.push(current.publicId);
+    } catch (error) {
       if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
         skipped += 1;
         continue;
