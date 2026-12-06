@@ -1,4 +1,4 @@
-import { deleteSchedulesSchema, pauseSchedulesSchema, resumeSchedulesSchema, runSchedulesSchema, scheduleSchema, setScheduleAttemptsSchema, setScheduleBackoffSchema, setScheduleBackoffTypeSchema, setScheduleCronSchema, setSchedulePrioritySchema, setScheduleQueueSchema, setScheduleTimeZoneSchema, setScheduleTimeoutSchema, updateScheduleSchema } from "@taskflow/shared";
+import { deleteSchedulesSchema, pauseSchedulesSchema, resumeSchedulesSchema, runSchedulesSchema, scheduleSchema, setScheduleAttemptsSchema, setScheduleBackoffSchema, setScheduleBackoffTypeSchema, setScheduleCronSchema, setSchedulePayloadSchema, setSchedulePrioritySchema, setScheduleQueueSchema, setScheduleTimeZoneSchema, setScheduleTimeoutSchema, updateScheduleSchema } from "@taskflow/shared";
 import { Router } from "express";
 import { toJob, toSchedule } from "../../dto.js";
 import { sendCreated, sendOk } from "../../http.js";
@@ -6,7 +6,7 @@ import { requireAuth } from "../../middleware/auth.js";
 import { asyncHandler, requireScope, validateBody } from "../../middleware/common.js";
 import { loadProject } from "../../middleware/project.js";
 import { readLimiter, writeLimiter } from "../../rate-limit.js";
-import { createSchedule, deleteSchedule, deleteSchedules, getSchedule, listSchedules, pauseSchedules, resumeSchedules, runSchedules, setScheduleAttempts, setScheduleBackoffTypes, setScheduleBackoffs, setScheduleCrons, setSchedulePaused, setSchedulePriorities, setScheduleQueues, setScheduleTimeZones, setScheduleTimeouts, triggerSchedule, updateSchedule } from "./schedules.service.js";
+import { createSchedule, deleteSchedule, deleteSchedules, getSchedule, listSchedules, pauseSchedules, resumeSchedules, runSchedules, setScheduleAttempts, setScheduleBackoffTypes, setScheduleBackoffs, setScheduleCrons, setSchedulePayloads, setSchedulePaused, setSchedulePriorities, setScheduleQueues, setScheduleTimeZones, setScheduleTimeouts, triggerSchedule, updateSchedule } from "./schedules.service.js";
 
 export const scheduleRouter = Router({ mergeParams: true });
 
@@ -148,6 +148,16 @@ scheduleRouter.post(
   validateBody(setScheduleCronSchema),
   asyncHandler(async (req, res) => {
     sendOk(res, await setScheduleCrons(req.project!, req.body, req.auth!));
+  }),
+);
+
+scheduleRouter.post(
+  "/payload",
+  writeLimiter,
+  requireScope("jobs:write"),
+  validateBody(setSchedulePayloadSchema),
+  asyncHandler(async (req, res) => {
+    sendOk(res, await setSchedulePayloads(req.project!, req.body, req.auth!));
   }),
 );
 
