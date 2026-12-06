@@ -282,6 +282,11 @@ export const setScheduleCronSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });
 
+export const setSchedulePayloadSchema = z.object({
+  payload: z.record(z.unknown()),
+  limit: z.number().int().min(1).max(50).default(20),
+});
+
 export const scheduleSchema = z.object({
   name: z.string().trim().min(2).max(60),
   description: z.string().trim().max(280).optional(),

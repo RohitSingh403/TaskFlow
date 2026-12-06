@@ -1,0 +1,5 @@
+# The oldest schedules can share one payload
+
+A payload is the data a schedule hands to its handler each time it runs. Changing it keeps the schedule id, the name, the cron, the queue, the handler, and whether the schedule is paused. The next run stays where it is. A handler only accepts the shape it was built for, so a report payload cannot be written onto an email schedule. When several schedules of the same handler should carry the same data, editing each row is the wrong tool. `POST /schedules/payload` takes that object and a limit from 1 to 50, reads the oldest schedules, and uses the same payload change as a single schedule. Each schedule id stays.
+
+A schedule that already has that payload is left alone. A schedule whose handler cannot use the object is left alone. A paused schedule is included, and it stays paused. A deleted schedule is left alone. An unsafe key or a payload larger than 256 KB is refused before any schedule changes. A second call returns `updated: 0` once every schedule that can use the object already matches. The caller repeats the request when more than 50 schedules remain.

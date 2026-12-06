@@ -25,6 +25,7 @@ import {
   SET_SCHEDULE_BACKOFF_TYPE_LIMIT,
   SET_SCHEDULE_QUEUE_LIMIT,
   SET_SCHEDULE_CRON_LIMIT,
+  SET_SCHEDULE_PAYLOAD_LIMIT,
   findUnsafeKey,
   handlerSchemas,
   isHandlerName,
@@ -553,6 +554,56 @@ export async function setScheduleCrons(project: ProjectDoc, input: { cron: strin
       scheduleIds.push(current.publicId);
     } catch (error) {
       if (error instanceof AppError && (error.status === 404 || error.status === 409)) {
+        skipped += 1;
+        continue;
+      }
+      throw error;
+    }
+  }
+  return { updated: scheduleIds.length, skipped, scheduleIds };
+}
+
+function sameJson(left: unknown, right: unknown) {
+  return JSON.stringify(sortJson(left)) === JSON.stringify(sortJson(right));
+}
+
+function sortJson(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortJson);
+  if (value && typeof value === "object") {
+    return Object.keys(value as Record<string, unknown>).sort().reduce<Record<string, unknown>>((sorted, key) => {
+      sorted[key] = sortJson((value as Record<string, unknown>)[key]);
+      return sorted;
+    }, {});
+  }
+  return value;
+}
+
+export async function setSchedulePayloads(project: ProjectDoc, input: { payload: Record<string, unknown>; limit?: number }, auth: AuthContext) {
+  const unsafe = findUnsafeKey(input.payload);
+  if (unsafe) throw new AppError(400, "VALIDATION_ERROR", `Unsafe payload key at ${unsafe}`);
+  if (Buffer.byteLength(JSON.stringify(input.payload)) > MAX_PAYLOAD_BYTES) {
+    throw new AppError(413, "PAYLOAD_TOO_LARGE", "Job payload exceeds the 256 KB limit");
+  }
+  const limit = Math.min(input.limit ?? 20, SET_SCHEDULE_PAYLOAD_LIMIT);
+  const selected = await Schedule.find({
+    projectId: project._id,
+    deletedAt: null,
+  })
+    .sort({ createdAt: 1, _id: 1 })
+    .limit(limit);
+  const scheduleIds: string[] = [];
+  let skipped = 0;
+  for (const schedule of selected) {
+    try {
+      const current = await getSchedule(project, schedule.publicId);
+      if (sameJson(current.payload, input.payload)) {
+        skipped += 1;
+        continue;
+      }
+      await updateSchedule(project, current, { payload: input.payload }, auth);
+      scheduleIds.push(current.publicId);
+    } catch (error) {
+      if (error instanceof AppError && (error.status === 400 || error.status === 404 || error.status === 409)) {
         skipped += 1;
         continue;
       }

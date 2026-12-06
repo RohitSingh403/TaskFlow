@@ -442,6 +442,7 @@ export function DocsPage() {
     ["POST", "/projects/:id/schedules/backoff-type", "Set the backoff type on up to 50 schedules and keep their ids"],
     ["POST", "/projects/:id/schedules/queue", "Move up to 50 schedules onto one queue and keep their ids"],
     ["POST", "/projects/:id/schedules/cron", "Set the cron on up to 50 schedules and keep their ids"],
+    ["POST", "/projects/:id/schedules/payload", "Set the payload on up to 50 schedules and keep their ids"],
     ["POST", "/projects/:id/workflows", "Create a workflow of dependent jobs"],
     ["PATCH", "/projects/:id/workflows/:workflowId", "Change a workflow name or its steps and keep its id"],
     ["POST", "/projects/:id/workflows/:workflowId/pause", "Stop new runs and keep the workflow"],
