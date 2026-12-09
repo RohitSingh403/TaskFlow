@@ -495,6 +495,7 @@ export function DocsPage() {
     ["POST", "/projects/:id/queues/concurrency", "Set concurrency on up to 50 queues and keep their ids"],
     ["POST", "/projects/:id/queues/max-waiting", "Set the waiting ceiling on up to 50 queues and keep their ids"],
     ["POST", "/projects/:id/queues/rate-limit", "Set the rate limit on up to 50 queues and keep their ids"],
+    ["POST", "/projects/:id/queues/description", "Set the description on up to 50 queues and keep their ids"],
     ["DELETE", "/projects/:id/queues/:queueId", "Remove an empty queue that nothing still uses"],
   ];
   return (
