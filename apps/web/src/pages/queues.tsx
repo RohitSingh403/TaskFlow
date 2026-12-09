@@ -17,6 +17,7 @@ export function QueuesPage() {
   const [maxWaiting, setMaxWaiting] = useState("5000");
   const [rateMax, setRateMax] = useState("100");
   const [rateDuration, setRateDuration] = useState("1000");
+  const [description, setDescription] = useState("Shared operator note");
   const [removeId, setRemoveId] = useState<string | null>(null);
   const queues = useQuery({
     queryKey: ["queues", projectId],
@@ -97,6 +98,21 @@ export function QueuesPage() {
     },
     onError: (reason) => toast("error", reason instanceof ApiError ? reason.message : "Could not set the rate limit"),
   });
+  const descriptionValue = description.trim();
+  const descriptionReady = descriptionValue.length <= 280;
+  const setDescriptionBatch = useMutation({
+    mutationFn: () => api<{ updated: number; skipped: number; queueIds: string[] }>(`/projects/${projectId}/queues/description`, {
+      method: "POST",
+      body: JSON.stringify({ description: descriptionValue, limit: 20 }),
+    }),
+    onSuccess: (result) => {
+      const count = result.data.updated;
+      const label = count === 1 ? "Set the description on 1 queue" : `Set the description on ${count} queues`;
+      toast(count === 0 ? "warning" : "success", label);
+      void client.invalidateQueries({ queryKey: ["queues", projectId] });
+    },
+    onError: (reason) => toast("error", reason instanceof ApiError ? reason.message : "Could not set the description"),
+  });
   const deleteQueues = useMutation({
     mutationFn: () => api<{ deleted: number; skipped: number; queueIds: string[] }>(`/projects/${projectId}/queues/delete`, {
       method: "POST",
@@ -124,7 +140,7 @@ export function QueuesPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[28px] font-semibold tracking-tight">Queues</h1>
-          <p className="max-w-2xl text-[13px] text-muted">Counts are read from BullMQ. Pause queues stops the oldest running queues, up to 20, and keeps each queue id. Resume queues starts the oldest paused queues again, up to 20, and keeps each queue id. Jobs already waiting stay. A queue that is already running is left alone. Set concurrency replaces the concurrency on the oldest queues, up to 20, including a paused queue and a queue that still has jobs, and keeps each queue id, name, and pause state. A queue that already has that concurrency is left alone, and so is a deleted queue. A second call updates none of those queues. Workers pick up the new concurrency on the next sync. Set ceiling replaces the waiting ceiling on the oldest queues, up to 20, including a paused queue and a queue that still has jobs, and keeps each queue id, name, concurrency, and pause state. Jobs already waiting stay. A queue that already has that ceiling is left alone, and so is a deleted queue. A second call changes none of those ceilings. Set rate replaces the admissions per window on the oldest queues, up to 20, including a paused queue and a queue that still has jobs, and keeps each queue id, name, concurrency, waiting ceiling, and pause state. Jobs already waiting stay. A queue that already has that rate is left alone, and so is a deleted queue. A second call changes none of those rates. Workers pick up the new rate on the next sync. Delete removes an empty queue. Waiting, delayed, active, and paused jobs keep it, and so does a schedule or workflow that still uses it. Delete queues removes the oldest queues, up to 20, including a paused queue, and keeps each queue id. A queue that still has waiting, delayed, active, or paused jobs is left alone, and so is a queue a schedule or workflow still uses. A queue that is already deleted is left alone. A second call deletes none of those queues.</p>
+          <p className="max-w-2xl text-[13px] text-muted">Counts are read from BullMQ. Pause queues stops the oldest running queues, up to 20, and keeps each queue id. Resume queues starts the oldest paused queues again, up to 20, and keeps each queue id. Jobs already waiting stay. A queue that is already running is left alone. Set concurrency replaces the concurrency on the oldest queues, up to 20, including a paused queue and a queue that still has jobs, and keeps each queue id, name, and pause state. A queue that already has that concurrency is left alone, and so is a deleted queue. A second call updates none of those queues. Workers pick up the new concurrency on the next sync. Set ceiling replaces the waiting ceiling on the oldest queues, up to 20, including a paused queue and a queue that still has jobs, and keeps each queue id, name, concurrency, and pause state. Jobs already waiting stay. A queue that already has that ceiling is left alone, and so is a deleted queue. A second call changes none of those ceilings. Set rate replaces the admissions per window on the oldest queues, up to 20, including a paused queue and a queue that still has jobs, and keeps each queue id, name, concurrency, waiting ceiling, and pause state. Jobs already waiting stay. A queue that already has that rate is left alone, and so is a deleted queue. A second call changes none of those rates. Set description replaces the description on the oldest queues, up to 20, including a paused queue and a queue that still has jobs, and keeps each queue id, name, concurrency, waiting ceiling, rate limit, and pause state. Jobs already waiting stay. A queue that already has that description is left alone, and so is a deleted queue. A second call changes none of those descriptions. Workers pick up the new rate on the next sync. Delete removes an empty queue. Waiting, delayed, active, and paused jobs keep it, and so does a schedule or workflow that still uses it. Delete queues removes the oldest queues, up to 20, including a paused queue, and keeps each queue id. A queue that still has waiting, delayed, active, or paused jobs is left alone, and so is a queue a schedule or workflow still uses. A queue that is already deleted is left alone. A second call deletes none of those queues.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" loading={pauseQueues.isPending} onClick={() => pauseQueues.mutate()}>Pause queues</Button>
@@ -164,6 +180,14 @@ export function QueuesPage() {
             />
           </div>
           <Button variant="secondary" loading={setRateBatch.isPending} disabled={!rateReady} onClick={() => setRateBatch.mutate()}>Set rate</Button>
+          <div className="w-56">
+            <TextInput
+              aria-label="Queue description"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
+          </div>
+          <Button variant="secondary" loading={setDescriptionBatch.isPending} disabled={!descriptionReady} onClick={() => setDescriptionBatch.mutate()}>Set description</Button>
           <Button variant="danger" loading={deleteQueues.isPending} onClick={() => deleteQueues.mutate()}>Delete queues</Button>
           <Button onClick={() => setOpen(true)}>New queue</Button>
         </div>
@@ -181,7 +205,10 @@ export function QueuesPage() {
             <tbody>
               {(queues.data?.data ?? []).map((queue) => (
                 <tr key={queue.id} className="border-b border-line/70">
-                  <td className="px-4 py-2 font-medium"><Link to={`/queues/${queue.id}`} className="hover:underline">{queue.name}</Link></td>
+                  <td className="px-4 py-2">
+                    <Link to={`/queues/${queue.id}`} className="font-medium hover:underline">{queue.name}</Link>
+                    <div className="text-[12px] text-muted">{queue.description || "No description"}</div>
+                  </td>
                   <td className="px-4 py-2"><HealthPill value={queue.status === "paused" ? "paused" : "running"} /></td>
                   <td className="px-4 py-2">{queue.stats?.waiting ?? 0}</td>
                   <td className="px-4 py-2">{queue.stats?.active ?? 0}</td>
