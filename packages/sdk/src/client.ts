@@ -254,6 +254,8 @@ export class TaskFlow {
       this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/cron"), { body: input }),
     setPayload: async (input: { payload: Record<string, unknown>; limit?: number }) =>
       this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/payload"), { body: input }),
+    setDescription: async (input: { description: string; limit?: number }) =>
+      this.request<{ updated: number; skipped: number; scheduleIds: string[] }>("POST", await this.projectPath("/schedules/description"), { body: input }),
   };
 
   readonly workflows = {
