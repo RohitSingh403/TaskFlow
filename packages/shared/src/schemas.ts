@@ -375,6 +375,11 @@ export const setQueueRateLimitSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });
 
+export const setQueueDescriptionSchema = z.object({
+  description: z.string().trim().max(280),
+  limit: z.number().int().min(1).max(50).default(20),
+});
+
 export const removeMembersSchema = z.object({
   limit: z.number().int().min(1).max(50).default(20),
 });

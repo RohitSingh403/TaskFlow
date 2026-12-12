@@ -214,6 +214,8 @@ export class TaskFlow {
       this.request<{ updated: number; skipped: number; queueIds: string[] }>("POST", await this.projectPath("/queues/max-waiting"), { body: input }),
     setRateLimit: async (input: { max: number; duration: number; limit?: number }) =>
       this.request<{ updated: number; skipped: number; queueIds: string[] }>("POST", await this.projectPath("/queues/rate-limit"), { body: input }),
+    setDescription: async (input: { description: string; limit?: number }) =>
+      this.request<{ updated: number; skipped: number; queueIds: string[] }>("POST", await this.projectPath("/queues/description"), { body: input }),
   };
 
   readonly schedules = {
